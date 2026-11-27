@@ -1,98 +1,156 @@
-# ⌖ CadastreAI Enterprise — Cadastral GeoAI & Autonomous Land Administration
+# CadastreAI
 
-End-to-end, production-grade platform for state/national land modernization programs
-(SVAMITVA, Tamil Nilam): drone/satellite ingestion → GeoAI feature extraction → COGO
-regularization → topology QA → encroachment intelligence → QR-verified Patta/Chitta deeds.
+A Smart India Hackathon (SIH) project for automating rural land boundary mapping, geometry checks, and QR-verified digital property records from drone survey data.
 
-## Architecture
+## Why I built this
 
+In rural land mapping programs like SVAMITVA, drone orthophotos still require a lot of manual CAD tracing and checking. Small mistakes like overlapping plot boundaries, missing gaps, or jagged vertices cause delays and land disputes later on.
+
+I built CadastreAI as a working prototype to take parcel and building data, clean up the geometry automatically, check for overlaps or encroachments, compute 3D terrain-adjusted areas, and generate tamper-evident Patta/Chitta PDFs that anyone can verify with a QR code.
+
+---
+
+## Main Features
+
+- **COGO Boundary Cleanup**: Uses Bowditch traverse adjustment and Douglas-Peucker simplification to clean noisy polygons and snap corners cleanly.
+- **Topology & Encroachment Checks**: Uses Shapely and GeoPandas spatial indexing (`STRtree`) to flag invalid geometries, overlaps, gaps, and building encroachments (with area in m²).
+- **3D Terrain Area**: Generates slope, aspect, and hillshade views from DEM grids to compare flat 2D area vs. 3D surface area on sloped land.
+- **Signed Bilingual Deeds + QR Check**: Generates English/Tamil PDF property records (`ReportLab` + `NotoSansTamil`) backed by a SQLite hash chain (`SHA-256`), `RSA-PSS` signatures, and a public FastAPI `/verify` page for scanning QR codes.
+- **Role-Based Demo Access**: Separate permissions for `viewer`, `surveyor`, `officer`, and `admin` using PBKDF2 password hashing.
+- **Bhu-Mitra AI Copilot**: A built-in assistant for querying the active parcel fabric and survey concepts (supports OpenAI-compatible/Experiential Labs API via `.env`, or works offline with built-in responses).
+- **Two UI Options**: A full 9-page Streamlit workspace (`app.py`), plus a separate FastAPI + Next.js dashboard prototype (`api/` and `frontend/`).
+
+---
+
+## Tech Stack
+
+- **Language & GIS**: Python 3.11, GeoPandas, Shapely, PyProj, Fiona, Rasterio, NumPy, Pandas
+- **Web App & Maps**: Streamlit, Folium (`streamlit-folium`), FastAPI, Uvicorn
+- **Documents & Security**: ReportLab, `qrcode`, Pillow, `cryptography` (RSA-PSS + SHA-256), SQLite
+- **Frontend Prototype (optional)**: Next.js, React, Tailwind CSS, MapLibre GL, GSAP
+- **Testing & CI**: `pytest`, GitHub Actions, Docker
+
+---
+
+## Project Structure
+
+```text
+.
+├── app.py                   # Main Streamlit entry point (login + navigation)
+├── verify_service.py        # FastAPI service for scanning/verifying deed QR codes
+├── cadastre_core/
+│   └── services/            # Core logic: cogo, geo, ai, rules, terrain, docs, store, auth, copilot
+├── ui/
+│   ├── pages/               # 9 Streamlit workspace tabs (Dashboard, COGO, Topology, Records, etc.)
+│   ├── components.py        # Shared maps, cards, and UI helpers
+│   ├── theme.py             # Styling and layout CSS
+│   └── i18n.py              # English / Tamil UI labels
+├── api/                     # FastAPI REST endpoints for the Next.js prototype
+├── frontend/                # Next.js + MapLibre web dashboard prototype
+├── fonts/                   # NotoSansTamil font used for bilingual PDF generation
+├── tests/                   # Unit & integration tests (46 tests)
+├── smoke_test.py            # Quick pipeline & import check
+├── Dockerfile
+└── docker-compose.yml
 ```
-app.py                     Entry: login/RBAC gate, fabric restore, nav, dispatch
-verify_service.py          Public FastAPI verification (QR deep links, /verify, /health)
-ui/
-  theme.py                 Luminous / Midnight design system (CSS injection)
-  components.py            Defensive selectors, KPI cards, mission map, draw, RBAC guards
-  pages/                   14 workspace pages (each < 500 lines)
-cadastre_core/services/
-  cogo.py                  Traverse, Bowditch adjustment, angular misclosure, DMS
-  geo.py                   Validity repair, spatial-index topology QA, UTM metric areas,
-                           encroachment detection (true m², severity triage)
-  ai.py                    Heuristic GeoAI engine + true epoch-vs-epoch change detection
-  rules.py                 Setback compliance, topology rule packs, WGS84 geod areas
-  terrain.py               DEM synthesis, slope/aspect, hillshade, raster previews
-  docs.py                  Deeds: SHA-256 chain, RSA-PSS signing, QR deep links,
-                           bilingual (EN/Tamil) PDF, CSV exports
-  store.py                 SQLite registry: deeds+chain, audit, queue, fabric, users
-  auth.py                  PBKDF2 users & roles (viewer/surveyor/officer/admin)
-  telemetry.py             Per-stage pipeline timing (data/telemetry.jsonl)
-  data.py                  Topologically clean Sulur demo fabric (20 parcels, 12 structures)
-tests/test_core.py         19 regression tests (pytest or direct)
-Dockerfile                 Multi-stage, libgdal-dev/libgeos-dev/libproj-dev, non-root
-.github/workflows/ci.yml   Lint + tests + smoke on push/PR
-```
 
-## Workspace pages
+### Streamlit Workspaces (`ui/pages/`)
 
-| Page | Min role | What it does |
-|------|----------|--------------|
-| 🛰️ Command Center | viewer | Live KPIs, pipeline w/ telemetry, mission map, audit feed |
-| 🗂️ Data Ingestion | surveyor | GeoJSON/GPKG/CSV(+WKT) & GeoTIFF upload + map overlay, exports |
-| 🤖 GeoAI Detection | viewer | Class summary, confidence histogram, epoch-vs-epoch change |
-| ⛰️ Terrain & DEM | viewer | Shaded relief, hillshade, slope, transect, aspect |
-| 📐 COGO Survey | viewer | Traverse, angular check, Bowditch adjustment, course sheet |
-| 🗺️ Map Studio | surveyor | Draw parcels/structures on the map, redraw geometry |
-| 🧩 Parcel Operations | surveyor | Split/merge/edit/retire with UTM recompute + audit |
-| 🧪 Topology QA | viewer | Validity report, configurable rule packs, geodesy check |
-| 📏 Compliance & Setbacks | viewer | Setback corridors per land use, editable rules, dispatch |
-| 🔥 Encroachment Intelligence | viewer | True-m² conflicts, severity triage, officer dispatch |
-| 📜 Patta / Chitta | officer | Signed, chained, QR-verified bilingual deeds |
-| 🔐 Deed Verification | viewer | Token/digest/signature/chain verification, public registry |
-| 👮 Officer Console | officer | Persistent queue, SLA, durable audit, user admin |
-| 📈 Analytics | viewer | Live land-use mix, coverage, confidence scatter, change intel |
+| Workspace | Role Needed | What it does |
+|---|---|---|
+| Command Center | `viewer` | Overview metrics, pipeline run, mission map, and audit feed |
+| Bhu-Mitra AI Copilot | `viewer` | Q&A assistant grounded on the current parcel data |
+| Data Ingestion | `surveyor` | Upload GeoJSON / GeoTIFF / CSV files and export data |
+| GeoAI Detection | `viewer` | Feature breakdown, confidence chart, and change check |
+| Map Studio & Parcels | `surveyor` | Draw/edit parcels and run split or merge actions |
+| Survey & COGO | `viewer` | Traverse checks, Bowditch balancing, and angle math |
+| Topology & Compliance | `viewer` | Overlap/gap checks, setback rules, and encroachment table |
+| Terrain & DEM | `viewer` | Elevation, slope, aspect, and 2D vs. 3D area comparison |
+| Records & Deeds | `officer` | Issue signed Patta/Chitta PDFs and verify deed hashes |
 
-**Demo credentials:** `admin/Admin@123` · `officer/Officer@123` · `surveyor/Survey@123` · `viewer/View@123` — rotate in production.
+---
 
-## Engineering guarantees
+## How to Run Locally
 
-- Python 3.10+ typing throughout; defensive selectbox index handling (`safe_index`/`pick`)
-- All pairwise geometry via the GeoPandas spatial index (no O(n²) loops)
-- Areas/severities in auto-detected UTM zones (true m²/ha), cross-checked against WGS84 geodesy
-- **Durable SQLite registry** — deeds (RSA-PSS signed, hash-chained), audit, queue, users and the
-  working fabric survive restarts; the QR resolves to the public FastAPI verification service
-- Role-based access control: viewer < surveyor < officer < admin (PBKDF2, 200k iterations)
-- Deterministic AI/terrain outputs (seeded), cached per geometry version; per-stage telemetry
-- Pinned deps: `numpy<2`, `shapely>=2.0.4`, `geopandas>=0.14.4`, `folium>=0.17.0`,
-  `streamlit-folium>=0.21.0`, `reportlab>=4.2.0`, `qrcode>=7.4.2`, `fastapi`, `cryptography`
-
-## Run (macOS / Linux)
+### 1. Clone and set up Python
 
 ```bash
+git clone https://github.com/Krish0579/Cadastre_AI.git
+cd Cadastre_AI
+
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m streamlit run app.py     # http://localhost:8501
+pip install -r requirements.txt
 ```
 
-## Test
+*(Optional)* If you want cloud LLM answers in the AI Copilot, create a `.env` file locally (it is gitignored):
+
+```env
+EXPLABS_API_KEY=your_api_key_here
+```
+
+### 2. Run the Streamlit app
 
 ```bash
-.venv/bin/python -m pytest tests/ -q     # 12 tests
-.venv/bin/python smoke_test.py           # import + pipeline smoke
+streamlit run app.py
 ```
 
-## Services
+Open `http://localhost:8501` in your browser.
+
+### 3. Run the QR verification service (optional)
+
+In a second terminal (with `.venv` activated):
 
 ```bash
-python -m streamlit run app.py                                    # workspace  :8501
-python -m uvicorn verify_service:app --port 8000                  # public verify :8000
+uvicorn verify_service:app --host 0.0.0.0 --port 8000
 ```
 
-## Docker
+Deed QR links resolve to `http://localhost:8000/verify?token=...`.
+
+### 4. Run the Next.js + FastAPI prototype (optional)
 
 ```bash
-docker compose up --build    # workspace :8501 + public verification :8000 (shared registry volume)
+cd frontend
+npm install
+cd ..
+./start.sh
 ```
 
-> Administrative verification copies only — statutory issuance remains subject to the
-> competent land authority.
+This starts FastAPI on port `8000` and Next.js on port `3000`.
+
+---
+
+## Running Tests
+
+```bash
+.venv/bin/python -m pytest tests/ -q
+.venv/bin/python smoke_test.py
+```
+
+---
+
+## Running with Docker
+
+```bash
+docker compose up --build
+```
+
+This starts the Streamlit app on port `8501` and the verification service on port `8000`.
+
+---
+
+## Demo Login Accounts
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `Admin@123` |
+| Officer | `officer` | `Officer@123` |
+| Surveyor | `surveyor` | `Survey@123` |
+| Viewer | `viewer` | `View@123` |
+
+---
+
+## Note
+
+This is a student prototype built for learning and hackathon demonstration. The generated deeds and verification outputs are for demo/reference purposes only and are not official legal documents.
