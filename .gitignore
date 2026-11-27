@@ -1,0 +1,40 @@
+# Python & environments
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.dist/
+
+# Secrets & local runtime data
+.env
+.env.*
+.streamlit/secrets.toml
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pem
+
+# OS & editor junk
+.DS_Store
+
+# Presentations, scratch artifacts & temporary scripts/docs
+*.pptx
+*.ppt
+*.pdf
+scratch/
+walkthrough.md
+fix_fstring.py
+ui/theme_peak.py
+ui/theme_updater.py
+ui/theme_updater2.py
+frontend/AGENTS.md
+frontend/CLAUDE.md
+frontend/README.md
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts

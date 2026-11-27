@@ -1,0 +1,30 @@
+services:
+  cadastreai:
+    build: .
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+    environment:
+      STREAMLIT_SERVER_HEADLESS: "true"
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+      CADASTREAI_PUBLIC_URL: "http://localhost:8000"
+    volumes:
+      - cadastreai_data:/app/data
+  verify:
+    build: .
+    command: python -m uvicorn verify_service:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    environment:
+      CADASTREAI_DB: /app/data/cadastreai.db
+      CADASTREAI_PUBLIC_URL: "http://localhost:8000"
+    volumes:
+      - cadastreai_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  cadastreai_data:
