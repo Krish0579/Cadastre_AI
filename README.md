@@ -1,6 +1,6 @@
 # CadastreAI
 
-A Smart India Hackathon (SIH) project for automating rural land boundary mapping, geometry checks, and QR-verified digital property records from drone survey data.
+A Python-based geospatial project for automating land boundary mapping, geometry checks, and QR-verified digital property records from drone survey data.
 
 ## Why I built this
 
@@ -153,4 +153,4 @@ This starts the Streamlit app on port `8501` and the verification service on por
 
 ## Note
 
-This is a student prototype built for learning and hackathon demonstration. The generated deeds and verification outputs are for demo/reference purposes only and are not official legal documents.
+This is a student prototype built for learning and project demonstration. The generated deeds and verification outputs are for demo/reference purposes only and are not official legal documents.
