@@ -12,6 +12,7 @@ import math
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 from PIL import Image
 
 Grid = np.ndarray
@@ -219,7 +220,6 @@ def compute_parcel_3d_metrics(parcels, dem_data: Dict[str, Any]) -> "pd.DataFram
 
     Outputs legal units: Square Metres, Cents (1 cent = 40.4686 m²), Acres.
     """
-    import pandas as pd
     from shapely.geometry import Polygon
 
     cols = [
@@ -328,7 +328,6 @@ def compute_parcel_3d_metrics(parcels, dem_data: Dict[str, Any]) -> "pd.DataFram
 
 def parcel_elevation_profile(polygon, dem_data: Dict[str, Any], num_samples: int = 40) -> "pd.DataFrame":
     """Extract an elevation transect cross-section across a parcel polygon."""
-    import pandas as pd
 
     if polygon is None or polygon.is_empty:
         return pd.DataFrame({"distance_m": [], "elevation_m": [], "slope_pct": []})
